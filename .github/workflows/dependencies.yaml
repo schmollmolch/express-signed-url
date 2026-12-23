@@ -1,0 +1,47 @@
+name: weekly dependencies upgrade
+
+# Scheduled workflows only run on the default branch (main).
+on:
+  schedule:
+    - cron: '0 6 * * 1' # every Monday at 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          registry-url: 'https://registry.npmjs.org'
+      - name: Upgrade yarn to latest stable
+        run: yarn set version stable
+      - name: Bump devDependencies to latest stable
+        run: node scripts/upgrade-dependencies.mjs
+      - name: Install, build, and test
+        run: |
+          yarn install
+          yarn build
+          yarn test
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          branch: chore/weekly-dependencies
+          delete-branch: false
+          title: 'chore: weekly dependencies upgrade'
+          commit-message: 'chore: weekly dependencies upgrade'
+          body: |
+            Automated weekly upgrade of dependencies to their latest stable versions.
+
+            - `yarn set version stable` (Yarn itself)
+            - every `devDependency` bumped to its latest stable `latest` dist-tag (majors included)
+            - `yarn install`, `yarn build`, `yarn test` must pass before this PR is opened
+
+            Review and merge to keep the repo up to date. Publishing to npm still
+            happens manually via a GitHub release (see `publish.yaml`).
