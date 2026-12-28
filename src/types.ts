@@ -17,10 +17,13 @@ export type SignMethodOptions = {
 
 export type AddressReader = (req: Request) => string | undefined
 
+export type UrlReader = (req: Request) => string
+
 export type VerifierMethodOptions = {
   blackholed?: RequestHandler
   expired?: RequestHandler
   addressReader?: AddressReader
+  urlReader?: UrlReader
 }
 
 export enum VerifyResult {
@@ -43,7 +46,11 @@ export interface Signature {
   /**
    * Check url
    */
-  verifyUrl(req: Request, addressReader?: AddressReader): VerifyResult
+  verifyUrl(
+    req: Request,
+    addressReader?: AddressReader,
+    urlReader?: UrlReader,
+  ): VerifyResult
 
   /**
    * Create express middleware
