@@ -3,12 +3,20 @@ import { createHash } from 'crypto'
 import { Request, RequestHandler } from 'express'
 import { URLSearchParams } from 'url'
 import { HashAlgorithm, SignatureOptions, SignMethodOptions } from './index.js'
-import { AddressReader, VerifierMethodOptions, VerifyResult } from './types.js'
+import {
+  AddressReader,
+  UrlReader,
+  VerifierMethodOptions,
+  VerifyResult,
+} from './types.js'
 
 const lengthOfHash: Record<HashAlgorithm, number> = {
   md5: 128 / 4,
   sha256: 256 / 4,
 }
+
+const defaultUrlReader: UrlReader = (req) =>
+  `${req.protocol}://${req.get('host')}${req.originalUrl}`
 
 const signatureDataKeys = ['e', 'a', 'r', 'm'] as const
 type SignatureData = Partial<Record<(typeof signatureDataKeys)[number], string>>
@@ -90,8 +98,12 @@ class Signature implements Signature {
     return hash.digest('hex') == sign
   }
 
-  verifyUrl(req: Request, addressReader?: AddressReader): VerifyResult {
-    const url = `${req.protocol}://${req.get('host')}${req.originalUrl}`
+  verifyUrl(
+    req: Request,
+    addressReader?: AddressReader,
+    urlReader: UrlReader = defaultUrlReader,
+  ): VerifyResult {
+    const url = urlReader(req)
 
     if (
       url.length < lengthOfHash[this.hashAlgo] + 1 ||
@@ -144,9 +156,10 @@ class Signature implements Signature {
       next(err)
     },
     addressReader = (req) => req.ip,
+    urlReader,
   }: VerifierMethodOptions = {}): RequestHandler {
     return (req, res, next) => {
-      switch (this.verifyUrl(req, addressReader)) {
+      switch (this.verifyUrl(req, addressReader, urlReader)) {
         case VerifyResult.ok:
           return next()
         case VerifyResult.blackholed:

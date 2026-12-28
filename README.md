@@ -152,7 +152,16 @@ type VerifierMethodOptions = {
   blackholed?: RequestHandler
   expired?: RequestHandler
   addressReader?: AddressReader
+  urlReader?: UrlReader
 }
+```
+
+By default, `urlReader` reconstructs the URL from `req.protocol`, the `Host` header, and `req.originalUrl`. Provide a custom reader when a reverse proxy changes the external protocol, host, or port:
+
+```ts
+signature.verifier({
+  urlReader: (req) => `https://api.example.com${req.originalUrl}`,
+})
 ```
 
 Example

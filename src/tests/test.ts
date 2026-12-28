@@ -5,6 +5,7 @@ import got from 'got'
 import signed, { HashAlgorithm, Signature } from '../index.js'
 
 const TEST_PORT = 23001
+const EXTERNAL_ORIGIN = 'https://external.example'
 
 async function makeRequest(
   path: string,
@@ -49,6 +50,16 @@ algos.forEach((algo, i) => {
         res.send('ok')
       })
 
+      app.get(
+        '/try-with-custom-url-reader',
+        signature.verifier({
+          urlReader: (req) => `${EXTERNAL_ORIGIN}${req.originalUrl}`,
+        }),
+        (_req, res) => {
+          res.send('ok')
+        },
+      )
+
       const v1 = express.Router()
       v1.get('/try', signature.verifier(), (_, res) => {res.send('ok')})
       app.use('/v1', v1)
@@ -75,6 +86,17 @@ algos.forEach((algo, i) => {
 
     it('should be 200 (with baseUrl)', async () => {
       await makeRequest(signature.sign(`http://localhost:${port}/v1/try`))
+    })
+
+    it('should be 200 (with custom url reader)', async () => {
+      const signedUrl = signature.sign(
+        `${EXTERNAL_ORIGIN}/try-with-custom-url-reader`,
+      )
+      const internalUrl = signedUrl.replace(
+        EXTERNAL_ORIGIN,
+        `http://localhost:${port}`,
+      )
+      await makeRequest(internalUrl)
     })
 
     it('should be 200 (address check)', async () => {
