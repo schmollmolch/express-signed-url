@@ -19,6 +19,9 @@ class Signature implements Signature {
   private hashAlgo: HashAlgorithm
 
   constructor(options: SignatureOptions) {
+    if (options.secret.length === 0) {
+      throw new Error('Secret must not be empty')
+    }
     this.secret = options.secret
     this.ttl = options.ttl || 60
     this.hashAlgo = options.hashAlgo || 'sha256'
