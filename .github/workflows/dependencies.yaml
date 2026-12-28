@@ -21,12 +21,18 @@ jobs:
           node-version: 22.x
           registry-url: 'https://registry.npmjs.org'
       - name: Upgrade yarn to latest stable
-        run: yarn set version stable
+        run: |
+          yarn set version stable
+          # keep only the yarnPath bump in .yarnrc.yml, drop config keys the migration adds
+          yarn_ver="$(node -p "require('./package.json').packageManager.split('@')[1]")"
+          git checkout -- .yarnrc.yml
+          sed -i "s|^yarnPath: .*|yarnPath: .yarn/releases/yarn-${yarn_ver}.cjs|" .yarnrc.yml
       - name: Bump devDependencies to latest stable
         run: node scripts/upgrade-dependencies.mjs
       - name: Install, build, and test
         run: |
-          yarn install
+          # CI implies --immutable; we intentionally changed deps, so the lockfile must update
+          yarn install --no-immutable
           yarn build
           yarn test
       - name: Open pull request
