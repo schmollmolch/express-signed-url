@@ -74,20 +74,17 @@ class Signature implements Signature {
 
     const hash = createHash(this.hashAlgo)
     hash.update(url, 'utf8')
-    hash.update(this.secret[0] || '')
+    hash.update(this.secret, 'utf8')
     url += hash.digest('hex')
 
     return url
   }
 
   verifyString(str: string, sign: string): boolean {
-    for (let i = 0; i < this.secret.length; i++) {
-      const hash = createHash(this.hashAlgo)
-      hash.update(str, 'utf8')
-      hash.update(this.secret[i] || '', 'utf8')
-      if (hash.digest('hex') == sign) return true
-    }
-    return false
+    const hash = createHash(this.hashAlgo)
+    hash.update(str, 'utf8')
+    hash.update(this.secret, 'utf8')
+    return hash.digest('hex') == sign
   }
 
   verifyUrl(req: Request, addressReader?: AddressReader): VerifyResult {
