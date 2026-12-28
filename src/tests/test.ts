@@ -1,6 +1,6 @@
 import express from 'express'
 import http from 'http'
-import got, { HTTPError } from 'got'
+import got from 'got'
 import signed, { HashAlgorithm, Signature } from '../index.js'
 
 const TEST_PORT = 23001
@@ -9,13 +9,13 @@ async function makeRequest(
   path: string,
   { expectedCode = 200 } = {},
 ): Promise<string> {
-  try {
-    return await got.get(path, { resolveBodyOnly: true })
-  } catch (error) {
-    if (error instanceof HTTPError && error.response.statusCode === expectedCode) {
-      return error.response.body
-    } else throw error
+  const response = await got.get(path, { throwHttpErrors: false })
+  if (response.statusCode !== expectedCode) {
+    throw new Error(
+      `Status code: ${response.statusCode}. Expected: ${expectedCode}`,
+    )
   }
+  return response.body
 }
 
 const algos: HashAlgorithm[] = ['sha256', 'md5']
@@ -103,6 +103,23 @@ algos.forEach((algo, i) => {
 
     it('should be 403 (bad token)', async () => {
       await makeRequest(signature.sign(`http://localhost:${port}/try`) + '1', {
+        expectedCode: 403,
+      })
+    })
+
+    it('should be 403 (different secret with same first character)', async () => {
+      const otherSignature = signed({
+        secret: 'Xd<dMf72sj;7',
+        hashAlgo: algo,
+      })
+      await makeRequest(otherSignature.sign(`http://localhost:${port}/try`), {
+        expectedCode: 403,
+      })
+    })
+
+    it('should be 403 (single-character secret from the original secret)', async () => {
+      const otherSignature = signed({ secret: 'd', hashAlgo: algo })
+      await makeRequest(otherSignature.sign(`http://localhost:${port}/try`), {
         expectedCode: 403,
       })
     })
