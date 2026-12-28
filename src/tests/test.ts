@@ -1,5 +1,6 @@
 import express from 'express'
 import http from 'http'
+import { throws } from 'assert'
 import got from 'got'
 import signed, { HashAlgorithm, Signature } from '../index.js'
 
@@ -59,6 +60,13 @@ algos.forEach((algo, i) => {
       })
 
       await makeRequest(`http://localhost:${port}/ip`)
+    })
+
+    it('should reject an empty secret', () => {
+      throws(
+        () => signed({ secret: '', hashAlgo: algo }),
+        /secret must not be empty/i,
+      )
     })
 
     it('should be 200', async () => {
